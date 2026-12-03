@@ -16,7 +16,10 @@ async function getExpressHandler(): Promise<ExpressHandler> {
       configureApp(app);
       await app.init();
       return app.getHttpAdapter().getInstance() as ExpressHandler;
-    })();
+    })().catch((err) => {
+      cachedHandlerPromise = null;
+      throw err;
+    });
   }
   return cachedHandlerPromise;
 }

@@ -15,6 +15,12 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   }
 
   async onModuleInit(): Promise<void> {
+    if (!process.env.DATABASE_URL) {
+      this.logger.warn(
+        'DATABASE_URL is not configured; database-backed endpoints will remain unavailable until provisioned.',
+      );
+      return;
+    }
     await this.$connect();
     this.logger.log('Database connection established');
   }

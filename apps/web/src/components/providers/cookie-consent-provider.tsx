@@ -31,7 +31,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { api, getErrorMessage } from '@/lib/api';
+import { ApiError, api, getErrorMessage } from '@/lib/api';
 
 export type CookieCategory = 'essential' | 'functional' | 'analytics' | 'marketing';
 
@@ -103,6 +103,23 @@ function readClientConsentCookie(): Partial<CookieConsentState> | null {
   } catch {
     return null;
   }
+}
+
+function writeClientConsentCookie(state: CookieConsentState) {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+  const payload = encodeURIComponent(
+    JSON.stringify({
+      v: state.policyVersion || '2.0',
+      status: state.consentStatus,
+      essential: true,
+      functional: state.functional,
+      analytics: state.analytics,
+      marketing: state.marketing,
+      updatedAt: state.consentedAt || state.withdrawnAt || new Date().toISOString(),
+    }),
+  );
+  const secureAttr = window.location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `wos_cookie_consent=${payload}; path=/; max-age=${365 * 24 * 60 * 60}; SameSite=Lax${secureAttr}`;
 }
 
 function expireClientCookie(name: string) {
@@ -251,6 +268,41 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
         setModalOpen(false);
         toast({ title: 'Cookie preferences saved', description: successMessage, variant: 'success' });
       } catch (err) {
+        const isUnreachableApi =
+          (err instanceof ApiError &&
+            (err.status === 404 || err.status === 502 || err.status === 503 || err.status === 504)) ||
+          (err instanceof TypeError && /fetch|network/i.test(err.message));
+
+        if (isUnreachableApi) {
+          const nowIso = new Date().toISOString();
+          const functional = Boolean(payload.functional);
+          const analytics = Boolean(payload.analytics);
+          const marketing = Boolean(payload.marketing);
+          const statusMap: Record<typeof payload.action, CookieConsentStatus> = {
+            ACCEPT_ALL: 'ALL_ACCEPTED',
+            REJECT_OPTIONAL: 'ESSENTIAL_ONLY',
+            CUSTOM: functional || analytics || marketing ? 'CUSTOM' : 'ESSENTIAL_ONLY',
+            WITHDRAW_OPTIONAL: 'WITHDRAWN',
+          };
+          const fallbackState: CookieConsentState = {
+            essential: true,
+            functional,
+            analytics,
+            marketing,
+            consentStatus: statusMap[payload.action],
+            policyVersion: '2.0',
+            consentedAt: payload.action === 'WITHDRAW_OPTIONAL' ? state.consentedAt : nowIso,
+            withdrawnAt: payload.action === 'WITHDRAW_OPTIONAL' ? nowIso : null,
+            decided: true,
+            nonEssentialActive: functional || analytics || marketing,
+          };
+          writeClientConsentCookie(fallbackState);
+          syncRuntime(fallbackState);
+          setModalOpen(false);
+          toast({ title: 'Cookie preferences saved', description: successMessage, variant: 'success' });
+          return;
+        }
+
         toast({
           title: 'Could not save cookie preferences',
           description: getErrorMessage(err),
@@ -260,7 +312,7 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
         setSaving(false);
       }
     },
-    [toast, syncRuntime],
+    [toast, syncRuntime, state.consentedAt],
   );
 
   const acceptAll = useCallback(

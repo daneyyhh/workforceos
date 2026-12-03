@@ -165,14 +165,61 @@ const ROUTE_GUARD_RULES: RouteGuardRule[] = [
   { prefix: '/legal', check: () => true },
 ];
 
+export function sanitizeSafeRedirectPath(requestedNext?: string | null): string | null {
+  if (!requestedNext) return null;
+  const trimmed = requestedNext.trim();
+  if (!trimmed || !trimmed.startsWith('/')) return null;
+
+  // Reject control characters, backslashes, protocol-relative slashes, or encoded bypasses
+  if (/[\u0000-\u001F\u007F\\]/.test(trimmed) || trimmed.startsWith('//')) return null;
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith('/%2f') || lower.startsWith('/%5c') || /^\/[a-z0-9+.-]+:/i.test(trimmed)) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(trimmed, 'https://workforceos.local');
+    if (parsed.origin !== 'https://workforceos.local') return null;
+
+    const cleanPathname = parsed.pathname.replace(/\/+$/, '') || '/';
+    if (
+      cleanPathname === '/' ||
+      cleanPathname === '/login' ||
+      cleanPathname.startsWith('/login/') ||
+      cleanPathname === '/forgot-password' ||
+      cleanPathname.startsWith('/forgot-password/') ||
+      cleanPathname === '/reset-password' ||
+      cleanPathname.startsWith('/reset-password/') ||
+      cleanPathname === '/auth-error' ||
+      cleanPathname.startsWith('/auth-error/')
+    ) {
+      return null;
+    }
+
+    return `${cleanPathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return null;
+  }
+}
+
 export function canAccessRoute(me: Me | null | undefined, pathname: string): boolean {
   if (!me) return false;
   if (isHrAdmin(me)) return true;
 
+  let normalizedPathname = pathname;
+  try {
+    const parsed = new URL(pathname.startsWith('/') ? pathname : `/${pathname}`, 'https://workforceos.local');
+    normalizedPathname = parsed.pathname.replace(/\/+$/, '') || '/';
+  } catch {
+    normalizedPathname = pathname.split(/[?#]/)[0]?.replace(/\/+$/, '') || '/';
+  }
+
   // Match longest prefix first so sub-routes like /payroll/runs or /employees/new win over /employees
   const sorted = [...ROUTE_GUARD_RULES].sort((a, b) => b.prefix.length - a.prefix.length);
   const match = sorted.find((rule) =>
-    rule.exact ? pathname === rule.prefix : pathname === rule.prefix || pathname.startsWith(`${rule.prefix}/`),
+    rule.exact
+      ? normalizedPathname === rule.prefix
+      : normalizedPathname === rule.prefix || normalizedPathname.startsWith(`${rule.prefix}/`),
   );
   if (!match) return true;
   return match.check(me);
@@ -182,17 +229,9 @@ export function getRoleLandingPath(
   me: Me | null | undefined,
   requestedNext?: string | null,
 ): string {
-  if (
-    requestedNext &&
-    requestedNext.startsWith('/') &&
-    !requestedNext.startsWith('//') &&
-    !requestedNext.startsWith('/login') &&
-    !requestedNext.startsWith('/forgot-password') &&
-    !requestedNext.startsWith('/reset-password') &&
-    !requestedNext.startsWith('/auth-error') &&
-    canAccessRoute(me, requestedNext)
-  ) {
-    return requestedNext;
+  const safeNext = sanitizeSafeRedirectPath(requestedNext);
+  if (safeNext && canAccessRoute(me, safeNext)) {
+    return safeNext;
   }
 
   if (isHrAdmin(me)) return '/dashboard?workspace=hr';

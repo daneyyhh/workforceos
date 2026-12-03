@@ -17,27 +17,43 @@ import { AuthService } from './auth.service';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  private buildCookieOptions(req: Request, maxAgeMs?: number) {
+    const forwardedProto = req?.headers?.['x-forwarded-proto'];
+    const protoValue = Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto;
+    const isHttps =
+      process.env.NODE_ENV === 'production' ||
+      Boolean(req?.secure) ||
+      protoValue?.split(',')[0]?.trim().toLowerCase() === 'https';
+
+    const sameSite: 'lax' | 'none' =
+      process.env.COOKIE_SAME_SITE?.toLowerCase() === 'none' && isHttps ? 'none' : 'lax';
+
+    return {
+      httpOnly: true,
+      sameSite,
+      secure: isHttps,
+      path: '/',
+      ...(maxAgeMs !== undefined ? { maxAge: maxAgeMs } : {}),
+    } as const;
+  }
+
   private setAuthCookies(
+    req: Request,
     res: Response,
     accessToken: string,
     refreshToken: string,
     rememberMe = true,
   ) {
-    const isProd = process.env.NODE_ENV === 'production';
-    res.cookie('wos_access_token', accessToken, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: isProd,
-      ...(rememberMe ? { maxAge: 15 * 60 * 1000 } : {}),
-      path: '/',
-    });
-    res.cookie('wos_refresh_token', refreshToken, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: isProd,
-      ...(rememberMe ? { maxAge: 30 * 24 * 60 * 60 * 1000 } : {}),
-      path: '/',
-    });
+    res.cookie(
+      'wos_access_token',
+      accessToken,
+      this.buildCookieOptions(req, rememberMe ? 15 * 60 * 1000 : undefined),
+    );
+    res.cookie(
+      'wos_refresh_token',
+      refreshToken,
+      this.buildCookieOptions(req, rememberMe ? 30 * 24 * 60 * 60 * 1000 : undefined),
+    );
   }
 
   @Public()
@@ -54,7 +70,7 @@ export class AuthController {
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],
     });
-    this.setAuthCookies(res, result.accessToken, result.refreshToken, result.rememberMe);
+    this.setAuthCookies(req, res, result.accessToken, result.refreshToken, result.rememberMe);
     return result;
   }
 
@@ -72,7 +88,7 @@ export class AuthController {
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],
     });
-    this.setAuthCookies(res, result.accessToken, result.refreshToken, result.rememberMe);
+    this.setAuthCookies(req, res, result.accessToken, result.refreshToken, result.rememberMe);
     return result;
   }
 
@@ -87,8 +103,9 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const token = dto.refreshToken || (req.cookies?.['wos_refresh_token'] as string);
-    res.clearCookie('wos_access_token', { path: '/' });
-    res.clearCookie('wos_refresh_token', { path: '/' });
+    const clearOptions = this.buildCookieOptions(req);
+    res.clearCookie('wos_access_token', clearOptions);
+    res.clearCookie('wos_refresh_token', clearOptions);
     return this.authService.logout(user.userId, token);
   }
 

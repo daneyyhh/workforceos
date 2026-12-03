@@ -48,12 +48,17 @@ export function classifyAuthError(error: unknown): AuthFeedbackDescriptor {
           'Too many authentication requests were received. Wait a short moment before trying again.',
       };
     }
-    if (error.status >= 500) {
+    if (error.status === 404 || error.status >= 500) {
       return {
         category: 'server-error',
-        title: 'Temporary service interruption',
+        title:
+          error.status === 404
+            ? 'Authentication endpoint unreachable'
+            : 'Temporary service interruption',
         description:
-          'WorkforceOS authentication is temporarily unavailable. Please try again in a moment.',
+          error.status === 404
+            ? 'The WorkforceOS authentication API service is not connected on this domain yet. Ensure the backend service and API_INTERNAL_URL are configured.'
+            : 'WorkforceOS authentication is temporarily unavailable. Please try again in a moment.',
       };
     }
     return {

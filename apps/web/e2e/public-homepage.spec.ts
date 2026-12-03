@@ -103,6 +103,21 @@ test.describe('WorkforceOS Public Homepage & Enquiry E2E', () => {
       expect(noOverflow, `Mobile overflow detected at ${width}px`).toBe(true);
     }
 
+    // 12. Homepage Sign In connects directly to live login & role-based workspace
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.context().clearCookies();
+    await page.goto('/');
+    await page.locator('header').getByRole('link', { name: 'Sign In' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await page.locator('#email').fill('hr.admin@workforceos.in');
+    await page.locator('#password').fill('Workforce@123');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/dashboard\?workspace=hr/);
+    await expect(page.getByText('HR Administration Dashboard')).toBeVisible();
+
+    await page.goto('/login');
+    await expect(page.getByTestId('active-session-banner')).toBeVisible();
+
     expect(pageErrors).toEqual([]);
   });
 });

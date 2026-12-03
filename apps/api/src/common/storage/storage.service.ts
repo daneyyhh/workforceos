@@ -33,7 +33,9 @@ export interface UploadedObjectResult {
 export class StorageService {
   private readonly logger = new Logger(StorageService.name);
   private readonly mode = process.env.STORAGE_MODE || 's3';
-  private readonly localRoot = path.resolve(process.cwd(), '.local-storage');
+  private readonly localRoot =
+    process.env.STORAGE_LOCAL_ROOT ||
+    (process.env.VERCEL ? '/tmp/.local-storage' : path.resolve(process.cwd(), '.local-storage'));
   private readonly bucket = process.env.S3_BUCKET || 'workforceos-private-docs';
   private readonly signingSecret =
     process.env.DOCUMENT_SIGNING_SECRET || 'dev_only_doc_signing_secret_change_in_prod';

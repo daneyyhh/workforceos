@@ -1,10 +1,7 @@
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import compression from 'compression';
-import cookieParser from 'cookie-parser';
-import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { configureApp } from './app.setup';
 
 async function bootstrap(): Promise<void> {
   const logger = new Logger('Bootstrap');
@@ -12,55 +9,7 @@ async function bootstrap(): Promise<void> {
     bufferLogs: true,
   });
 
-  app.setGlobalPrefix('api/v1');
-  app.use(
-    helmet({
-      contentSecurityPolicy: false,
-      crossOriginResourcePolicy: { policy: 'cross-origin' },
-    }),
-  );
-  app.use(compression());
-  app.use(cookieParser());
-
-  const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:3000')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-  app.enableCors({
-    origin: allowedOrigins,
-    credentials: true,
-    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
-  });
-
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      transform: true,
-      forbidNonWhitelisted: false,
-      transformOptions: { enableImplicitConversion: false },
-    }),
-  );
-
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('WorkforceOS API')
-    .setDescription(
-      'Enterprise HRMS REST API covering employees, organisation, attendance, leave, payroll, recruitment, lifecycle, performance, assets, documents, reports, notifications and settings.',
-    )
-    .setVersion('1.0.0')
-    .addBearerAuth(
-      { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
-      'bearer',
-    )
-    .addCookieAuth('wos_access_token')
-    .addServer('/api/v1')
-    .build();
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('api/docs', app, document, {
-    swaggerOptions: { persistAuthorization: true },
-  });
-
-  app.enableShutdownHooks();
+  configureApp(app);
 
   const port = Number(process.env.API_PORT || process.env.PORT || 4000);
   await app.listen(port, '0.0.0.0');

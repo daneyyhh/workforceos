@@ -102,7 +102,7 @@ async function request<T>(
     cache: 'no-store',
   });
 
-  if (response.status === 401 && retry && !path.startsWith('/auth/')) {
+  if (response.status === 401 && retry && (!path.startsWith('/auth/') || path === '/auth/logout')) {
     const refreshed = await refreshSession();
     if (refreshed) return request<T>(path, init, params, false);
   }

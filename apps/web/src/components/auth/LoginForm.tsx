@@ -1,14 +1,15 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2 } from 'lucide-react';
+import { ArrowRight, Loader2 } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useAuth } from '@/components/providers/auth-provider';
 import { useToast } from '@/components/providers/toast-provider';
-import { getRoleLandingPath } from '@/lib/permissions';
+import { getRoleLandingPath, primaryRole, sanitizeSafeRedirectPath } from '@/lib/permissions';
 import {
   AuthenticationFeedback,
   classifyAuthError,
@@ -43,7 +44,7 @@ const DEMO_ACCOUNTS = [
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { login } = useAuth();
+  const { me, loading, login } = useAuth();
   const toast = useToast();
 
   const [rememberMe, setRememberMe] = useState(true);
@@ -51,7 +52,7 @@ export function LoginForm() {
   const inFlightRef = useRef(false);
 
   const reason = searchParams.get('reason');
-  const nextPath = searchParams.get('next');
+  const nextPath = sanitizeSafeRedirectPath(searchParams.get('next'));
 
   useEffect(() => {
     try {
@@ -114,6 +115,27 @@ export function LoginForm() {
           Sign in to access your WorkforceOS workspace.
         </p>
       </header>
+
+      {!loading && me ? (
+        <div
+          data-testid="active-session-banner"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-xs text-[#1E3A8A]"
+        >
+          <div>
+            <p className="font-semibold">
+              Signed in as {me.employee ? `${me.employee.firstName} ${me.employee.lastName}` : me.email}
+            </p>
+            <p className="mt-0.5 text-[#1D4ED8]">Active role: {primaryRole(me)}</p>
+          </div>
+          <Link
+            href={getRoleLandingPath(me, nextPath)}
+            className="inline-flex items-center gap-1 rounded-md bg-[#2563EB] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#1D4ED8]"
+          >
+            Open Dashboard
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      ) : null}
 
       <AuthenticationFeedback feedback={feedback} />
 

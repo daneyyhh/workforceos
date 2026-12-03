@@ -206,4 +206,43 @@ test.describe('WorkforceOS Enterprise Login Experience', () => {
       }
     }
   });
+
+  test('preserves intended destinations, blocks open redirects & query RBAC bypasses, and clears sessions on sign out', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.context().clearCookies();
+
+    // 1. Unauthenticated protected deep-link preserves path + query params
+    await page.goto('/payroll/runs?period=current');
+    await expect(page).toHaveURL(/\/login\?next=%2Fpayroll%2Fruns%3Fperiod%3Dcurrent/);
+
+    await page.locator('#email').fill('finance@workforceos.in');
+    await page.locator('#password').fill('Workforce@123');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/payroll\/runs\?period=current/);
+
+    // 2. Logout revokes session and protects workspace routes again
+    await page.getByRole('button', { name: 'Account menu' }).click();
+    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    await expect(page).toHaveURL(/\/login/);
+
+    await page.goto('/dashboard');
+    await expect(page).toHaveURL(/\/login\?next=%2Fdashboard/);
+
+    // 3. Reject open redirects & unauthorized query-string bypass attempts
+    for (const maliciousNext of [
+      '//evil.example.com',
+      '/\\evil.example.com',
+      'https://evil.example.com/phish',
+      '/employees?bypass=1',
+    ]) {
+      await page.context().clearCookies();
+      await page.goto(`/login?next=${encodeURIComponent(maliciousNext)}`);
+      await page.locator('#email').fill('employee@workforceos.in');
+      await page.locator('#password').fill('Workforce@123');
+      await page.getByRole('button', { name: 'Sign in' }).click();
+      await expect(page).toHaveURL(/\/dashboard\?workspace=self-service/);
+    }
+  });
 });

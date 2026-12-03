@@ -7,10 +7,17 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
+import { isCorsOriginAllowed } from '../security/cors';
 
 @WebSocketGateway({
   cors: {
-    origin: (process.env.CORS_ORIGINS || 'http://localhost:3000').split(','),
+    origin: (requestOrigin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+      if (isCorsOriginAllowed(requestOrigin)) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error(`WebSocket origin ${requestOrigin ?? ''} not allowed`), false);
+    },
     credentials: true,
   },
 })

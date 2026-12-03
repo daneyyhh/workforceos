@@ -8,7 +8,7 @@ import { BrandLockup } from '@/components/brand';
 import { LegalFooterLinks } from '@/components/legal/legal-shell';
 import { useAuth } from '@/components/providers/auth-provider';
 import { Button } from '@/components/ui/button';
-import { canAccessRoute, primaryRole } from '@/lib/permissions';
+import { canAccessRoute, primaryRole, sanitizeSafeRedirectPath } from '@/lib/permissions';
 import { Header } from './header';
 import { Sidebar } from './sidebar';
 import { cn } from '@/lib/utils';
@@ -22,9 +22,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!loading && !me) {
-      const next = encodeURIComponent(pathname);
-      const reasonParam = sessionExpired ? '&reason=expired' : '';
-      router.replace(`/login?next=${next}${reasonParam}`);
+      const currentFullPath =
+        typeof window !== 'undefined'
+          ? `${window.location.pathname}${window.location.search}`
+          : pathname;
+      const safeNext = sanitizeSafeRedirectPath(currentFullPath) ?? (pathname !== '/' ? pathname : null);
+      const nextParam = safeNext ? `next=${encodeURIComponent(safeNext)}` : '';
+      const reasonParam = sessionExpired ? `${nextParam ? '&' : ''}reason=expired` : '';
+      const query = `${nextParam}${reasonParam}`;
+      router.replace(query ? `/login?${query}` : '/login');
     }
   }, [loading, me, pathname, router, sessionExpired]);
 

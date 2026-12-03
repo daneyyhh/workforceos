@@ -1,0 +1,162 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 40% 98%;
+    --foreground: 222.2 84% 4.9%;
+    --surface: 0 0% 100%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 221.2 83.2% 53.3%;
+    --primary-foreground: 210 40% 98%;
+    --primary-muted: 214 95% 93%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 33% 96%;
+    --muted-foreground: 215 22% 38%;
+    --accent: 210 33% 96%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 72.2% 50.6%;
+    --destructive-foreground: 210 40% 98%;
+    --danger-muted: 0 93% 94%;
+    --success: 142.1 76.2% 36.3%;
+    --success-foreground: 355.7 100% 97.3%;
+    --success-muted: 138 76% 93%;
+    --warning: 32.6 94.6% 43.7%;
+    --warning-foreground: 20 14.3% 4.1%;
+    --warning-muted: 48 96% 89%;
+    --border: 214 26% 89%;
+    --input: 214 26% 87%;
+    --ring: 221.2 83.2% 53.3%;
+    --radius: 0.5rem;
+    --sidebar: 0 0% 100%;
+    --sidebar-foreground: 222.2 47.4% 11.2%;
+    --sidebar-muted: 215 22% 40%;
+    --sidebar-accent: 214 95% 94%;
+    --sidebar-border: 214 26% 90%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  ::selection {
+    @apply bg-primary/20;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}
+
+@layer components {
+  .page-shell {
+    @apply mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8;
+  }
+
+  .type-eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-primary;
+  }
+
+  .type-hero-title {
+    @apply text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-foreground sm:text-[2.5rem];
+  }
+
+  .type-page-title {
+    @apply text-[1.625rem] font-semibold leading-[1.2] tracking-[-0.025em] text-foreground sm:text-[1.75rem];
+  }
+
+  .type-section-title {
+    @apply text-[15px] font-semibold leading-snug tracking-[-0.01em] text-foreground;
+  }
+
+  .type-metric {
+    @apply text-[1.5rem] font-semibold leading-none tracking-[-0.02em] tabular-nums text-foreground sm:text-[1.625rem];
+  }
+
+  .surface-panel {
+    @apply rounded-lg border border-border bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.03)];
+  }
+
+  .surface-card {
+    @apply rounded-lg border border-border bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.03)];
+  }
+
+  .kpi-band {
+    @apply grid gap-px overflow-hidden rounded-lg border border-border bg-border;
+  }
+
+  .kpi-band > * {
+    @apply bg-surface;
+  }
+
+  .table-scroll {
+    @apply w-full overflow-x-auto;
+  }
+
+  .data-table {
+    @apply w-full border-collapse text-sm;
+  }
+
+  .data-table thead th {
+    @apply whitespace-nowrap border-b border-border bg-muted/50 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground;
+  }
+
+  .data-table tbody td {
+    @apply border-b border-border/70 px-4 py-3 align-middle tabular-nums;
+  }
+
+  .data-table tbody tr {
+    @apply transition-colors hover:bg-muted/35;
+  }
+
+  .data-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* Print styles for payslips and reports */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff;
+  }
+
+  .print-area {
+    box-shadow: none !important;
+    border: none !important;
+  }
+}

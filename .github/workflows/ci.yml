@@ -1,0 +1,85 @@
+name: WorkforceOS CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: workforceos
+          POSTGRES_PASSWORD: workforceos_ci_password
+          POSTGRES_DB: workforceos_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://workforceos:workforceos_ci_password@localhost:5432/workforceos_test?schema=public
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      QUEUE_MODE: sync
+      STORAGE_MODE: local-private
+      JWT_ACCESS_SECRET: ci_access_secret_at_least_32_characters_long_12345
+      JWT_REFRESH_SECRET: ci_refresh_secret_at_least_32_characters_long_12345
+      DOCUMENT_SIGNING_SECRET: ci_doc_signing_secret_at_least_32_characters_long_12345
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+      NEXT_PUBLIC_WS_URL: http://localhost:4000
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile=false
+
+      - name: Build shared package & generate Prisma client
+        run: |
+          pnpm --filter @workforceos/shared build
+          pnpm --filter @workforceos/api prisma:generate
+
+      - name: Run database migrations & seed
+        run: |
+          pnpm --filter @workforceos/api prisma:deploy
+          pnpm --filter @workforceos/api prisma:seed
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit & API E2E tests
+        run: |
+          pnpm test
+          pnpm test:e2e:api
+
+      - name: Build all apps
+        run: pnpm build
+
+      - name: Install Playwright browsers & run E2E tests
+        run: |
+          pnpm --filter @workforceos/web exec playwright install chromium
+          pnpm test:e2e:web

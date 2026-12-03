@@ -1,0 +1,34 @@
+{
+  "name": "workforceos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WorkforceOS V1.0 — Enterprise Human Resource Management System",
+  "packageManager": "pnpm@12.11.2",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @workforceos/api --filter @workforceos/web dev",
+    "dev:api": "pnpm --filter @workforceos/api dev",
+    "dev:web": "pnpm --filter @workforceos/web dev",
+    "build": "pnpm --filter @workforceos/shared build && pnpm --filter @workforceos/api build && pnpm --filter @workforceos/web build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,js,mjs,json,md}\" \"packages/**/*.{ts,tsx,json,md}\" \"docs/**/*.md\"",
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,js,mjs,json,md}\" \"packages/**/*.{ts,tsx,json,md}\"",
+    "test": "pnpm --filter @workforceos/shared test && pnpm --filter @workforceos/api test",
+    "test:e2e:api": "pnpm --filter @workforceos/api test:e2e",
+    "test:e2e:web": "pnpm --filter @workforceos/web test:e2e",
+    "prisma:generate": "pnpm --filter @workforceos/api prisma:generate",
+    "prisma:migrate": "pnpm --filter @workforceos/api prisma:migrate",
+    "prisma:deploy": "pnpm --filter @workforceos/api prisma:deploy",
+    "prisma:seed": "pnpm --filter @workforceos/api prisma:seed"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "eslint": "^9.26.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.3"
+  }
+}

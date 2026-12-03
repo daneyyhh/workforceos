@@ -24,6 +24,7 @@ import { HolidaysModule } from './modules/holidays/holidays.module';
 import { InterviewsModule } from './modules/interviews/interviews.module';
 import { LeaveModule } from './modules/leave/leave.module';
 import { LegalModule } from './modules/legal/legal.module';
+import { PublicContactModule } from './modules/public-contact/public-contact.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { OffboardingModule } from './modules/offboarding/offboarding.module';
 import { OnboardingModule } from './modules/onboarding/onboarding.module';
@@ -86,6 +87,7 @@ import { WorkforceModule } from './modules/workforce/workforce.module';
     DashboardModule,
     SettingsModule,
     LegalModule,
+    PublicContactModule,
     AuditLogsModule,
   ],
   providers: [

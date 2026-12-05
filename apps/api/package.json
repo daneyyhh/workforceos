@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "nest build",
+    "build:vercel": "pnpm --filter @workforceos/shared build && pnpm run prisma:generate && pnpm run build && node scripts/vercel-prepare.mjs",
     "dev": "nest start --watch",
     "start": "node dist/src/main.js",
     "start:prod": "node dist/src/main.js",

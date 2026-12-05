@@ -4,9 +4,13 @@ import { PrismaClient } from '@prisma/client';
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(PrismaService.name);
+  private readonly databaseUrl =
+    process.env.WORKFORCEOS_DATABASE_URL || process.env.DATABASE_URL;
 
   constructor() {
+    const databaseUrl = process.env.WORKFORCEOS_DATABASE_URL || process.env.DATABASE_URL;
     super({
+      ...(databaseUrl ? { datasourceUrl: databaseUrl } : {}),
       log:
         process.env.NODE_ENV === 'development'
           ? [{ emit: 'event', level: 'warn' }, { emit: 'event', level: 'error' }]
@@ -15,9 +19,9 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   }
 
   async onModuleInit(): Promise<void> {
-    if (!process.env.DATABASE_URL) {
+    if (!this.databaseUrl) {
       this.logger.warn(
-        'DATABASE_URL is not configured; database-backed endpoints will remain unavailable until provisioned.',
+        'Database URL is not configured; database-backed endpoints will remain unavailable until provisioned.',
       );
       return;
     }

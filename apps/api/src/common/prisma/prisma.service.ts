@@ -21,6 +21,10 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       );
       return;
     }
+    if (process.env.VERCEL) {
+      this.logger.log('Serverless runtime detected; Prisma will connect lazily on first query.');
+      return;
+    }
     await this.$connect();
     this.logger.log('Database connection established');
   }

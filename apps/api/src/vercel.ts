@@ -26,5 +26,30 @@ async function getExpressHandler(): Promise<ExpressHandler> {
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const expressHandler = await getExpressHandler();
-  expressHandler(req, res);
+  await new Promise<void>((resolve, reject) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    const fail = (err: unknown) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    };
+
+    res.once('finish', finish);
+    res.once('close', finish);
+    res.once('error', fail);
+
+    try {
+      expressHandler(req, res);
+      if (res.writableEnded) {
+        finish();
+      }
+    } catch (err) {
+      fail(err);
+    }
+  });
 }

@@ -51,7 +51,7 @@ import { WorkforceModule } from './modules/workforce/workforce.module';
       envFilePath: ['.env', '../../.env'],
     }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]),
-    ScheduleModule.forRoot(),
+    ...(process.env.VERCEL ? [] : [ScheduleModule.forRoot()]),
     PrismaModule,
     CommonModule,
     HealthModule,
